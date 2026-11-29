@@ -1375,15 +1375,18 @@ const openPaintboardDialog = () => {
 </script>
 
 <style scoped>
-.n-layout {
-    height: 100dvh;
-}
-
 .app-shell {
     position: relative;
+    height: 100dvh;
+    overflow: hidden;
     padding-left: var(--ui-sider-current-width, 220px);
     box-sizing: border-box;
     transition: padding-left var(--ui-motion-slow) var(--ui-motion-ease-out);
+}
+
+.app-shell > :deep(.n-layout-scroll-container) {
+    height: 100%;
+    overflow: hidden;
 }
 
 .route-progress-bar {
@@ -1424,6 +1427,12 @@ const openPaintboardDialog = () => {
 .app-main :deep(.n-layout-scroll-container),
 .app-main :deep(.n-layout-content) {
     background: transparent;
+}
+
+.app-main :deep(.n-layout-content),
+.app-main :deep(.n-layout-content > .n-layout-scroll-container) {
+    height: auto;
+    overflow: visible;
 }
 
 .desktop-sider {
