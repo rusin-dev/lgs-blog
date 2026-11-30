@@ -52,7 +52,6 @@ import ArticleComments from '@/components/ArticleComments.vue';
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue';
 import DeletionRequestModal from '@/components/DeletionRequestModal.vue';
 import SourceCodeModal from '@/components/SourceCodeModal.vue';
-import LuoguSourceButton from '@/components/LuoguSourceButton.vue';
 import VersionCompareModal, {
     type CompareSnapshotContent,
     type CompareVersionOption
@@ -69,8 +68,6 @@ import {
     consumeCurtainHandled,
     playArticleRevealCurtain
 } from '@/composables/useArticleTransition';
-import { currentRole, isAuthenticated, startCpOAuthLogin } from '@/utils/auth.ts';
-import { hasRole, UserRole } from '@/utils/permissions.ts';
 import { requestErrorMessage } from '@/utils/request';
 import { parsePositiveIntId } from '@/api/archive';
 
@@ -162,7 +159,7 @@ function handleArchiveUnavailable(code: number, reason?: string) {
     recLoading.value = false;
     unavailableCode.value = code === 404 ? 404 : 403;
     forbiddenReason.value = code === 404 ? '文章不存在' : reason || '文章当前不可查看';
-    document.title = `${unavailableTitle.value} - 洛谷保存站`;
+    document.title = `${unavailableTitle.value} - 如形の博客`;
 }
 
 const isViewingLatest = computed(() => route.query.version === undefined);
@@ -447,7 +444,7 @@ const loadData = async () => {
         if (disposed || request !== dataRequest) return;
         if (res.code === 404) {
             notFound.value = true;
-            document.title = '文章未收录 - 洛谷保存站';
+            document.title = '文章未收录 - 如形の博客';
             return;
         }
         if (res.code === 403) {
@@ -459,7 +456,7 @@ const loadData = async () => {
             return;
         }
         article.value = res.data.deleted ? { ...res.data, content: undefined } : res.data;
-        document.title = `${article.value.deleted ? '[已删除] ' : ''}${article.value.title} - 洛谷保存站`;
+        document.title = `${article.value.deleted ? '[已删除] ' : ''}${article.value.title} - 如形の博客`;
         if (article.value.deleted) {
             selectedVersion.value = null;
             return;
@@ -496,7 +493,7 @@ const handleUpdate = async () => {
         const response = await requestSave(async () => {
             router.replace({ query: {} });
             if (displayTitle.value) {
-                document.title = `${displayTitle.value} - 洛谷保存站`;
+                document.title = `${displayTitle.value} - 如形の博客`;
             }
             return await submitSaveArticle('文章已更新');
         });
@@ -513,19 +510,9 @@ const handleUpdate = async () => {
 
 const showDeletionModal = ref(false);
 const restoring = ref(false);
-const isAdmin = computed(() => hasRole(currentRole.value, UserRole.MODERATOR));
+const isAdmin = computed(() => false);
 
 const handleDelete = () => {
-    if (!isAuthenticated.value) {
-        dialog.warning({
-            title: '需要登录',
-            content: '提交删除申请需要登录，是否前往登录？',
-            positiveText: '去登录',
-            negativeText: '取消',
-            onPositiveClick: () => startCpOAuthLogin(`/article/${articleId}`)
-        });
-        return;
-    }
     showDeletionModal.value = true;
 };
 
@@ -581,7 +568,7 @@ watch(
             tocResolved.value = false;
         }
         if (article.value)
-            document.title = `${article.value.deleted ? '[已删除] ' : ''}${displayTitle.value} - 洛谷保存站`;
+            document.title = `${article.value.deleted ? '[已删除] ' : ''}${displayTitle.value} - 如形の博客`;
     },
     { immediate: true, flush: 'sync' }
 );
@@ -732,7 +719,6 @@ onMounted(() => {
                                             </template>
                                             返回
                                         </n-button>
-                                        <LuoguSourceButton :path="`/article/${article.id}`" />
                                         <n-button
                                             size="small"
                                             secondary
@@ -794,10 +780,6 @@ onMounted(() => {
                                     <template #footer>
                                         <n-space justify="center">
                                             <n-button secondary @click="goBack">返回</n-button>
-                                            <LuoguSourceButton
-                                                :path="`/article/${articleId}`"
-                                                size="medium"
-                                            />
                                         </n-space>
                                     </template>
                                 </n-result>
@@ -811,10 +793,6 @@ onMounted(() => {
                                     <template #footer>
                                         <n-space justify="center">
                                             <n-button secondary @click="goBack">返回</n-button>
-                                            <LuoguSourceButton
-                                                :path="`/article/${articleId}`"
-                                                size="medium"
-                                            />
                                             <n-button
                                                 type="primary"
                                                 :loading="isSaving"

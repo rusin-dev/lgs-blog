@@ -7,7 +7,7 @@ export default [
         component: () => import('@/views/search/SearchView.vue'),
         meta: {
             activeMenu: 'search',
-            title: '搜索'
+            title: '搜索博客文章'
         }
     }
 ] as RouteRecordRaw[];

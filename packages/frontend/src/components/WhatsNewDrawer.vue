@@ -3,14 +3,12 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NDrawer, NDrawerContent, NIcon } from 'naive-ui';
 import { Palette, Settings, Sparkles } from 'lucide-vue-next';
-import { dismissWhatsNewRelease } from '@/api/auth.ts';
 import { type WhatsNewFeatureItem } from '@/config/whats-new.ts';
 import { useAutoPangu } from '@/composables/useAutoPangu.ts';
 import { useGrayscaleMode } from '@/composables/useGrayscaleMode.ts';
 import { useSurfaceStyle } from '@/composables/useSurfaceStyle.ts';
 import { useWhatsNew } from '@/composables/useWhatsNew.ts';
 import { uiThemeKey } from '@/styles/theme/themeKeys.ts';
-import { currentAuth, isAuthenticated } from '@/utils/auth.ts';
 
 const emit = defineEmits<{
     'open-theme': [];
@@ -99,18 +97,7 @@ function handleOpenSettings() {
 }
 
 function handleDismissEntry() {
-    dismissEntryForCurrentRelease(
-        isAuthenticated.value
-            ? {
-                  persistRemote: async releaseId => {
-                      const res = await dismissWhatsNewRelease(releaseId);
-                      if (res.code === 200 && currentAuth.value?.registeredUser) {
-                          currentAuth.value.registeredUser.dismissedWhatsNewReleaseId = releaseId;
-                      }
-                  }
-              }
-            : undefined
-    );
+    dismissEntryForCurrentRelease();
     showDrawer.value = false;
 }
 </script>

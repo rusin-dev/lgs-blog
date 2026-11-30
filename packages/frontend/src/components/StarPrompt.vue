@@ -88,7 +88,7 @@ onUnmounted(() => {
                         </div>
 
                         <div class="prompt-copy">
-                            <strong>觉得洛谷保存站有帮助？</strong>
+                            <strong>觉得如形の博客有帮助？</strong>
                             <span>欢迎在 GitHub 点个 Star，让更多人找到它。</span>
                         </div>
 

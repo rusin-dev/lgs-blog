@@ -33,9 +33,6 @@ jobs:
             - name: Test Markdown Renderer
               run: npm test -w @luogu-saver-next/markdown-renderer
 
-            - name: Test Backend
-              run: npm test -w @luogu-saver-next/backend
-
             - name: Test Frontend
               run: npm test -w @luogu-saver-next/frontend
 
@@ -44,6 +41,3 @@ jobs:
 
             - name: Build Frontend
               run: npm run build:app -w @luogu-saver-next/frontend
-
-            - name: Build Backend
-              run: npm run build -w @luogu-saver-next/backend

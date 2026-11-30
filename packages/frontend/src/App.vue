@@ -35,14 +35,12 @@
                             mode="desktop"
                             :collapsed="effectiveDesktopCollapsed"
                             :active-key="activeKey"
-                            :unread-notification-count="unreadNotificationCount"
-                            :can-show-admin="canShowAdminMenu"
+                            :can-show-admin="false"
                             :sidebar-logo-nav-enabled="sidebarLogoNavEnabled"
                             @toggle-collapse="handleDesktopToggle"
                             @open-theme="openThemeEditor"
                             @open-whats-new="openWhatsNewDrawer"
                             @open-bookmarks="openBookmarksDrawer"
-                            @open-notifications="openNotifications"
                             @open-paintboard-dialog="openPaintboardDialog"
                             @navigate="handleDesktopNavigate"
                         />
@@ -62,10 +60,8 @@
                         <MobileTopBar
                             :active-key="activeKey"
                             :drawer-open="mobileDrawerOpen"
-                            :unread-notification-count="unreadNotificationCount"
                             :sidebar-logo-nav-enabled="sidebarLogoNavEnabled"
                             @open-drawer="mobileDrawerOpen = true"
-                            @open-notifications="openNotifications"
                         />
 
                         <n-drawer
@@ -79,14 +75,12 @@
                                 mode="mobile"
                                 :collapsed="false"
                                 :active-key="activeKey"
-                                :unread-notification-count="unreadNotificationCount"
-                                :can-show-admin="canShowAdminMenu"
+                                :can-show-admin="false"
                                 :sidebar-logo-nav-enabled="sidebarLogoNavEnabled"
                                 @close-mobile="mobileDrawerOpen = false"
                                 @open-theme="openThemeEditor"
                                 @open-whats-new="openWhatsNewDrawer"
                                 @open-bookmarks="openBookmarksDrawer"
-                                @open-notifications="openNotifications"
                                 @open-paintboard-dialog="openPaintboardDialog"
                                 @navigate="handleMobileNavigate"
                             />
@@ -99,11 +93,6 @@
                             content-style="padding: var(--ui-page-padding);"
                         >
                             <div class="router-view">
-                                <SiteNotificationCenter />
-                                <UserNotificationCenter
-                                    ref="notificationCenterRef"
-                                    @update:unread-count="unreadNotificationCount = $event"
-                                />
                                 <n-back-top
                                     class="app-floating-control back-top-action"
                                     aria-label="返回顶部"
@@ -155,7 +144,7 @@
                                             >
                                                 <MessagesSquare :size="14" />
                                                 <span
-                                                    >洛谷保存站用户群：1017248143（点击加入）</span
+                                                    >如形の博客用户群：1017248143（点击加入）</span
                                                 >
                                             </a>
                                         </p>
@@ -182,7 +171,7 @@
                                     <n-gi class="footer-copyright">
                                         <p class="footer-element">
                                             <Copyright :size="14" />
-                                            <span> 2025-2026 洛谷保存站 </span>
+                                            <span> 2025-2026 如形の博客 </span>
                                         </p>
                                     </n-gi>
                                     <n-gi class="footer-legal">
@@ -223,7 +212,6 @@
                     />
                     <StarPrompt :blocked="starPromptBlocked" />
                     <TrackingConsent @update:blocking="trackingConsentBlocking = $event" />
-                    <LuoguLinkOpenModal />
                 </n-layout>
             </n-dialog-provider>
         </n-message-provider>
@@ -300,13 +288,7 @@ import MobileTopBar from '@/components/MobileTopBar.vue';
 import TrackingConsent from '@/components/TrackingConsent.vue';
 import StarPrompt from '@/components/StarPrompt.vue';
 import WhatsNewPrompt from '@/components/WhatsNewPrompt.vue';
-import LuoguLinkOpenModal from '@/components/LuoguLinkOpenModal.vue';
-import SiteNotificationCenter from '@/components/SiteNotificationCenter.vue';
-import UserNotificationCenter from '@/components/UserNotificationCenter.vue';
 import SiteUptime from '@/components/SiteUptime.vue';
-import { authToken, currentAuth, currentRole, isAuthenticated } from '@/utils/auth.ts';
-import { hasRole, UserRole } from '@/utils/permissions.ts';
-import { dismissWhatsNewRelease, ensureCurrentAuth } from '@/api/auth.ts';
 import {
     SIDEBAR_COLLAPSED_STORAGE_KEY,
     SIDEBAR_LOGO_NAV_STORAGE_KEY,
@@ -360,9 +342,6 @@ const whatsNewDrawerMounted = ref(false);
 const whatsNewDrawerOpen = ref(false);
 const bookmarksDrawerMounted = ref(false);
 const bookmarksDrawerOpen = ref(false);
-const unreadNotificationCount = ref(0);
-const notificationCenterRef = ref<InstanceType<typeof UserNotificationCenter> | null>(null);
-
 const reducedMotion = useReducedMotion();
 const routeProgress = ref(0);
 const routeProgressVisible = ref(false);
@@ -447,45 +426,8 @@ onBeforeUnmount(() => {
     removeErrorHandler();
 });
 const trackingConsentBlocking = ref(true);
-const {
-    release: whatsNewRelease,
-    state: whatsNewState,
-    canShowCornerPill,
-    syncRemoteDismissedReleaseId
-} = useWhatsNew();
+const { canShowCornerPill } = useWhatsNew();
 const whatsNewPromptVisible = ref(false);
-let syncingWhatsNewDismissal = false;
-watch(
-    [
-        () => currentAuth.value?.registeredUser?.dismissedWhatsNewReleaseId ?? null,
-        () => isAuthenticated.value
-    ],
-    ([remoteDismissedId, authed]) => {
-        syncRemoteDismissedReleaseId(remoteDismissedId);
-        if (
-            authed &&
-            !syncingWhatsNewDismissal &&
-            whatsNewState.value.dismissedEntryReleaseId === whatsNewRelease.id &&
-            remoteDismissedId !== whatsNewRelease.id &&
-            currentAuth.value?.registeredUser
-        ) {
-            syncingWhatsNewDismissal = true;
-            void dismissWhatsNewRelease(whatsNewRelease.id)
-                .then(res => {
-                    if (res.code === 200 && currentAuth.value?.registeredUser) {
-                        currentAuth.value.registeredUser.dismissedWhatsNewReleaseId =
-                            whatsNewRelease.id;
-                        syncRemoteDismissedReleaseId(whatsNewRelease.id);
-                    }
-                })
-                .catch(() => {})
-                .finally(() => {
-                    syncingWhatsNewDismissal = false;
-                });
-        }
-    },
-    { immediate: true }
-);
 const whatsNewPromptBlocked = computed(
     () =>
         trackingConsentBlocking.value ||
@@ -644,10 +586,6 @@ const openBookmarksDrawer = () => {
     bookmarksDrawerOpen.value = true;
 };
 
-const openNotifications = () => {
-    notificationCenterRef.value?.openDrawer();
-};
-
 const getPageScrollElement = () =>
     document.querySelector<HTMLElement>(
         '.app-main .n-scrollbar-container, .app-main > .n-layout-scroll-container, .page-scroll-container'
@@ -709,7 +647,6 @@ const handleGlobalKeydown = (event: KeyboardEvent) => {
 window.addEventListener('keydown', handleGlobalKeydown);
 onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown));
 
-const canShowAdminMenu = computed(() => hasRole(currentRole.value, UserRole.MODERATOR));
 const resolveThemeBase = (presetName: UiThemePresetName, mode: UiThemeMode): UiThemeVars =>
     resolvePresetThemeVars(presetName, mode, systemPrefersDark.value);
 
@@ -782,7 +719,6 @@ provide(uiThemeKey, effectiveThemeVars);
 provide(uiThemeRawKey, uiThemeVars);
 provide(uiThemeModeKey, uiThemeMode);
 provide(uiThemePresetKey, uiThemePreset);
-watch(authToken, () => void ensureCurrentAuth(), { immediate: true });
 
 let themePersistTimer: number | null = null;
 

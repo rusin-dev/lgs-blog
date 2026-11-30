@@ -24,11 +24,4 @@ dist-ssr
 *.sw?
 **/.env
 .editorconfig
-**/config.yml
-
-chroma
-chroma-data
-mysql-data
-meili-data
-redis-data
 /.husky/_/

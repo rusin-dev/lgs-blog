@@ -17,7 +17,6 @@ import {
 } from '@/utils/enhanced-links-dom';
 import { useReducedMotion } from '@/composables/useReducedMotion';
 import { useAutoPangu } from '@/composables/useAutoPangu';
-import { openLuoguContentLink } from '@/composables/useLuoguLinkOpenPreference';
 import { handleInPageHashClick } from '@/utils/navigation-history';
 import { applyPanguToElement } from '@/utils/pangu-dom';
 const props = defineProps<{
@@ -275,20 +274,6 @@ const handleBodyClick = (event: MouseEvent) => {
     const route = anchor.getAttribute('data-lgs-route');
     if (!route) return;
     event.preventDefault();
-    const promptKind = anchor.dataset.lgsLuoguPrompt;
-    if (promptKind === 'article' || promptKind === 'paste') {
-        openLuoguContentLink(
-            {
-                kind: promptKind,
-                id: anchor.dataset.lgsId || '',
-                inSitePath: route,
-                externalHref: anchor.dataset.lgsExternalHref || anchor.href,
-                title: anchor.dataset.lgsResolvedTitle || undefined
-            },
-            router
-        );
-        return;
-    }
     void router.push(route);
 };
 onUnmounted(() => {

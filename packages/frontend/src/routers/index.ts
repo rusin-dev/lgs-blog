@@ -34,7 +34,7 @@ const router = createRouter({
     routes
 });
 
-const DEFAULT_TITLE = '洛谷保存站';
+const DEFAULT_TITLE = '如形の博客';
 
 router.afterEach((to, from) => {
     if (to.path !== from.path || from.matched.length === 0) {

@@ -12,7 +12,6 @@ import {
     type ResolvedLinkPaste,
     type ResolvedLinkUser
 } from '@/api/links';
-import { openLuoguContentLink } from '@/composables/useLuoguLinkOpenPreference';
 import socket from '@/utils/websocket';
 import { formatDate } from '@/utils/render';
 import { requestErrorMessage } from '@/utils/request';
@@ -90,18 +89,6 @@ function isLuoguContentPrompt(parsed: ParsedEnhancedLink | null): boolean {
     );
 }
 
-function resolvePromptTitle(parsed: ParsedEnhancedLink): string | undefined {
-    if (parsed.kind === 'article') {
-        return resolvedArticles.value[parsed.id]?.title || undefined;
-    }
-    if (parsed.kind === 'paste') {
-        const paste = resolvedPastes.value[parsed.id];
-        if (!paste) return undefined;
-        return paste.authorName ? `${paste.authorName} 的剪贴板` : `剪贴板 ${paste.id}`;
-    }
-    return undefined;
-}
-
 function handleLuoguContentClick(event: MouseEvent, parsed: ParsedEnhancedLink) {
     if (
         event.defaultPrevented ||
@@ -115,16 +102,7 @@ function handleLuoguContentClick(event: MouseEvent, parsed: ParsedEnhancedLink) 
     }
     if ((parsed.kind !== 'article' && parsed.kind !== 'paste') || !parsed.inSitePath) return;
     event.preventDefault();
-    openLuoguContentLink(
-        {
-            kind: parsed.kind,
-            id: parsed.id,
-            inSitePath: parsed.inSitePath,
-            externalHref: parsed.externalHref || parsed.canonicalHref,
-            title: resolvePromptTitle(parsed)
-        },
-        router
-    );
+    void router.push(parsed.inSitePath);
 }
 
 function linkTooltip(parsed: ParsedEnhancedLink): string {

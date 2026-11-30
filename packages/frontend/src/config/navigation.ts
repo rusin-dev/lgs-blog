@@ -3,7 +3,6 @@ import {
     BrushIcon,
     ChartNoAxesColumnIncreasing,
     Globe2,
-    Hammer,
     House,
     Image,
     Key,
@@ -37,7 +36,7 @@ export interface NavGroup {
     items: readonly NavItem[];
 }
 
-export const PAINTBOARD_ANNOUNCEMENT_URL = 'https://www.luogu.com.cn/article/5bfg0f3w';
+export const PAINTBOARD_ANNOUNCEMENT_URL = 'https://example.com';
 
 export const PRIMARY_NAV_GROUPS: readonly NavGroup[] = [
     {
@@ -52,7 +51,7 @@ export const PRIMARY_NAV_GROUPS: readonly NavGroup[] = [
             },
             {
                 key: 'search',
-                label: '搜索',
+                label: '搜索博客文章',
                 to: '/search',
                 icon: Search,
                 shortcut: '/'
@@ -64,14 +63,8 @@ export const PRIMARY_NAV_GROUPS: readonly NavGroup[] = [
                 icon: Globe2
             },
             {
-                key: 'judgement',
-                label: '陶片放逐',
-                to: '/judgement',
-                icon: Hammer
-            },
-            {
                 key: 'statistic',
-                label: '统计数据',
+                label: '博客统计',
                 to: '/statistic',
                 icon: ChartNoAxesColumnIncreasing
             }
@@ -84,7 +77,7 @@ export const PRIMARY_NAV_GROUPS: readonly NavGroup[] = [
             {
                 key: 'benben',
                 label: '猜猜犇',
-                href: 'https://olsi.benben.sbs/ccb',
+                href: 'https://example.com',
                 external: true,
                 icon: MessagesSquare
             },
@@ -102,7 +95,7 @@ export const PRIMARY_NAV_GROUPS: readonly NavGroup[] = [
                     {
                         key: 'paintboard/token',
                         label: '申请凭据',
-                        href: 'https://ak.luogu.me',
+                        href: 'https://example.com',
                         external: true,
                         icon: Key
                     }

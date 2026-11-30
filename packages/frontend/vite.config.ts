@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import { realpathSync } from 'fs';
+import { realpathSync, readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 
 /** Strip legacy .woff and .ttf KaTeX font fallbacks before CSS bundling; modern browsers use .woff2. */
@@ -27,9 +27,118 @@ function stripLegacyKatexFonts(): Plugin {
     };
 }
 
+type Frontmatter = Record<string, string | string[]>;
+
+function parseFrontmatter(raw: string): { meta: Frontmatter; body: string } {
+    const normalized = raw.replace(/\r\n/g, '\n');
+    const match = normalized.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (!match) return { meta: {}, body: normalized };
+
+    const meta: Frontmatter = {};
+    for (const line of match[1].split('\n')) {
+        const separator = line.indexOf(':');
+        if (separator <= 0) continue;
+        const key = line.slice(0, separator).trim();
+        let value = line.slice(separator + 1).trim();
+        if (value.startsWith('[') && value.endsWith(']')) {
+            meta[key] = value
+                .slice(1, -1)
+                .split(',')
+                .map(item => item.trim().replace(/^["']|["']$/g, ''))
+                .filter(Boolean);
+            continue;
+        }
+        if (
+            (value.startsWith('"') && value.endsWith('"')) ||
+            (value.startsWith("'") && value.endsWith("'"))
+        ) {
+            value = value.slice(1, -1);
+        }
+        meta[key] = value;
+    }
+    return { meta, body: normalized.slice(match[0].length) };
+}
+
+function asString(value: string | string[] | undefined, fallback: string): string {
+    return typeof value === 'string' && value.trim() ? value.trim() : fallback;
+}
+
+function asStringArray(value: string | string[] | undefined): string[] {
+    if (Array.isArray(value)) return value.filter(Boolean);
+    if (typeof value === 'string' && value.trim()) return [value.trim()];
+    return [];
+}
+
+function countWords(markdown: string): number {
+    const withoutCode = markdown.replace(/```[\s\S]*?```/g, ' ');
+    return withoutCode.match(/[\u4e00-\u9fff]|[A-Za-z0-9]+/g)?.length ?? 0;
+}
+
+function loadBlogContent() {
+    const contentDir = resolve(__dirname, '../../content');
+    const postsDir = resolve(contentDir, 'posts');
+    const siteParsed = parseFrontmatter(readFileSync(resolve(contentDir, 'site.md'), 'utf8'));
+    const site = {
+        title: asString(siteParsed.meta.title, '如形の博客'),
+        description: asString(siteParsed.meta.description, '记录技术、阅读与日常想法。'),
+        content: siteParsed.body.trim()
+    };
+
+    const posts = readdirSync(postsDir)
+        .filter(name => name.endsWith('.md'))
+        .sort()
+        .map(name => {
+            const parsed = parseFrontmatter(readFileSync(resolve(postsDir, name), 'utf8'));
+            const slug = name.replace(/\.md$/, '');
+            const wordCount = countWords(parsed.body);
+            return {
+                slug,
+                title: asString(parsed.meta.title, slug),
+                date: asString(parsed.meta.date, '1970-01-01'),
+                tags: asStringArray(parsed.meta.tags),
+                category: asString(parsed.meta.category, '未分类'),
+                summary: asString(
+                    parsed.meta.summary,
+                    parsed.body
+                        .replace(/[#>*_`[\]()-]/g, ' ')
+                        .trim()
+                        .slice(0, 120)
+                ),
+                content: parsed.body.trim(),
+                wordCount,
+                readingMinutes: Math.max(1, Math.ceil(wordCount / 400))
+            };
+        });
+
+    return { site, posts };
+}
+
+function blogContentPlugin(): Plugin {
+    const virtualId = 'virtual:blog-content';
+    const resolvedId = `\0${virtualId}`;
+    return {
+        name: 'blog-content',
+        resolveId(id) {
+            return id === virtualId ? resolvedId : null;
+        },
+        load(id) {
+            if (id !== resolvedId) return null;
+            return `export default ${JSON.stringify(loadBlogContent())};`;
+        },
+        configureServer(server) {
+            const contentDir = resolve(__dirname, '../../content');
+            server.watcher.add(contentDir);
+            server.watcher.on('change', file => {
+                if (!file.startsWith(contentDir)) return;
+                const module = server.moduleGraph.getModuleById(resolvedId);
+                if (module) server.moduleGraph.invalidateModule(module);
+                server.ws.send({ type: 'full-reload' });
+            });
+        }
+    };
+}
+
 export default defineConfig(({ mode }) => {
-    // Normalize symlinked/junction working directories so esbuild and Rollup agree with Vite's
-    // `process.cwd()` during dependency optimization and HTML asset emission.
     const realCwd = realpathSync(process.cwd());
     if (realCwd !== process.cwd()) {
         process.chdir(realCwd);
@@ -37,7 +146,7 @@ export default defineConfig(({ mode }) => {
 
     const env = loadEnv(mode, process.cwd(), '');
     return {
-        plugins: [stripLegacyKatexFonts(), vue()],
+        plugins: [stripLegacyKatexFonts(), vue(), blogContentPlugin()],
         resolve: {
             alias: {
                 '@': resolve(__dirname, 'src')
@@ -60,34 +169,13 @@ export default defineConfig(({ mode }) => {
                         ) {
                             return 'vendor-ui-core';
                         }
-                        if (/\/node_modules\/(axios|dompurify|uuid)\//.test(normalized)) {
-                            return 'vendor-utils';
-                        }
-                        if (
-                            /\/node_modules\/(socket\.io-client|engine\.io-client|@socket\.io)\//.test(
-                                normalized
-                            )
-                        ) {
-                            return 'vendor-socket';
+                        if (/\/node_modules\/(naive-ui)\//.test(normalized)) {
+                            return 'vendor-naive';
                         }
                         if (/\/node_modules\/(codemirror|@codemirror|@lezer)\//.test(normalized)) {
                             return 'vendor-codemirror';
                         }
                     }
-                }
-            }
-        },
-
-        server: {
-            allowedHosts: true,
-            proxy: {
-                '/api': {
-                    // 127.0.0.1 (not localhost): the backend binds IPv4 only, and
-                    // localhost may resolve to ::1 where an unrelated process can sit.
-                    target: 'http://127.0.0.1:3000',
-                    changeOrigin: true,
-                    ws: true,
-                    rewrite: path => path.replace(/^\/api/, '')
                 }
             }
         },

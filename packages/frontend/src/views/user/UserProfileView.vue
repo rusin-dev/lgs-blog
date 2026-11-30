@@ -436,12 +436,12 @@ async function reload(silent = false) {
         if (requestId !== latestProfileRequestId || requestedUid !== uid.value) return;
         if (res.code === 404) {
             profile.value = null;
-            document.title = `UID ${requestedUid} 未收录 - 洛谷保存站`;
+            document.title = `UID ${requestedUid} 未收录 - 如形の博客`;
         } else if (res.code !== 200 || !res.data) {
             profileError.value = res.message || '用户主页加载失败';
         } else {
             profile.value = res.data;
-            document.title = `${formatLuoguUsername(res.data.name)} 的用户归档 - 洛谷保存站`;
+            document.title = `${formatLuoguUsername(res.data.name)} 的用户归档 - 如形の博客`;
             stopSaving();
             if (!activeProfileTaskId.value) {
                 if (res.data.profileRefreshTaskId) {
@@ -615,7 +615,7 @@ watch(
         judgementError.value = null;
         judgementLoading.value = false;
         activeTab.value = 'profile';
-        document.title = '用户归档 - 洛谷保存站';
+        document.title = '用户归档 - 如形の博客';
         if (uid.value === null) {
             loading.value = false;
             return;

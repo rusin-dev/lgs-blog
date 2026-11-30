@@ -3,43 +3,50 @@ import { CURRENT_WHATS_NEW_RELEASE } from '@/config/whats-new.ts';
 import { reloadWhatsNewStateForTesting, useWhatsNew } from './useWhatsNew.ts';
 import { THEME_MODE_STORAGE_KEY, WHATS_NEW_STORAGE_KEY } from '@/utils/constants.ts';
 
-function createMemoryStorage(): Storage {
+function installCookieJar() {
     const store = new Map<string, string>();
-    return {
-        get length() {
-            return store.size;
-        },
-        clear() {
-            store.clear();
-        },
-        getItem(key: string) {
-            return store.get(key) ?? null;
-        },
-        key(index: number) {
-            return [...store.keys()][index] ?? null;
-        },
-        removeItem(key: string) {
-            store.delete(key);
-        },
-        setItem(key: string, value: string) {
+    const jar = {
+        store,
+        set(key: string, value: string) {
             store.set(key, value);
         }
     };
+    Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: {
+            get cookie() {
+                return [...store.entries()]
+                    .map(
+                        ([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+                    )
+                    .join('; ');
+            },
+            set cookie(raw: string) {
+                const [pair] = raw.split(';');
+                const separator = pair?.indexOf('=') ?? -1;
+                if (!pair || separator < 0) return;
+                const key = decodeURIComponent(pair.slice(0, separator).trim());
+                const value = decodeURIComponent(pair.slice(separator + 1).trim());
+                if (raw.includes('max-age=0')) store.delete(key);
+                else store.set(key, value);
+            }
+        }
+    });
+    return jar;
 }
+
+let jar: ReturnType<typeof installCookieJar>;
 
 describe('useWhatsNew', () => {
     const activeTimeMs = Date.parse('2026-12-01T00:00:00.000Z');
     const expiredTimeMs = Date.parse('2027-02-01T00:00:00.000Z');
 
     beforeEach(() => {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: createMemoryStorage()
-        });
+        jar = installCookieJar();
     });
 
     afterEach(() => {
-        localStorage.clear();
+        jar.store.clear();
         reloadWhatsNewStateForTesting(null);
     });
 
@@ -59,7 +66,7 @@ describe('useWhatsNew', () => {
     });
 
     it('shows entry button, unread dots, inline tags, and corner pill to returning users', () => {
-        localStorage.setItem(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
+        jar.set(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
         reloadWhatsNewStateForTesting(activeTimeMs);
         const whatsNew = useWhatsNew();
 
@@ -74,7 +81,7 @@ describe('useWhatsNew', () => {
     });
 
     it('clears entry dot on 1st panel open and inline tags on 2nd panel open', () => {
-        localStorage.setItem(THEME_MODE_STORAGE_KEY, JSON.stringify('light'));
+        jar.set(THEME_MODE_STORAGE_KEY, JSON.stringify('light'));
         reloadWhatsNewStateForTesting(activeTimeMs);
         const whatsNew = useWhatsNew();
 
@@ -91,7 +98,7 @@ describe('useWhatsNew', () => {
     });
 
     it('clears individual feature badge when interacted with and keeps sidebar entry visible after reading', () => {
-        localStorage.setItem(THEME_MODE_STORAGE_KEY, JSON.stringify('auto'));
+        jar.set(THEME_MODE_STORAGE_KEY, JSON.stringify('auto'));
         reloadWhatsNewStateForTesting(activeTimeMs);
         const whatsNew = useWhatsNew();
 
@@ -109,7 +116,7 @@ describe('useWhatsNew', () => {
     });
 
     it('hides entry button locally and via optional remote callback until the next release', () => {
-        localStorage.setItem(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
+        jar.set(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
         reloadWhatsNewStateForTesting(activeTimeMs);
         const whatsNew = useWhatsNew();
         const persistRemote = vi.fn().mockResolvedValue(undefined);
@@ -125,7 +132,7 @@ describe('useWhatsNew', () => {
     });
 
     it('hides entry button when remote account already dismissed the current release', () => {
-        localStorage.setItem(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
+        jar.set(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
         reloadWhatsNewStateForTesting(activeTimeMs);
         const whatsNew = useWhatsNew();
 
@@ -138,7 +145,7 @@ describe('useWhatsNew', () => {
     });
 
     it('resets tracking and reappears when a newer release id ships', () => {
-        localStorage.setItem(
+        jar.set(
             WHATS_NEW_STORAGE_KEY,
             JSON.stringify({
                 releaseId: '2026-10-previous',
@@ -160,7 +167,7 @@ describe('useWhatsNew', () => {
     });
 
     it('auto-expires entry button and all indicators once past release expiresAt', () => {
-        localStorage.setItem(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
+        jar.set(THEME_MODE_STORAGE_KEY, JSON.stringify('dark'));
         reloadWhatsNewStateForTesting(expiredTimeMs);
         const whatsNew = useWhatsNew();
 

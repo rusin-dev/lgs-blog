@@ -7,8 +7,8 @@
         "packages/*"
     ],
     "scripts": {
-        "dev": "concurrently -n \"FRONT,BACK\" -c \"green,blue\" \"npm run dev -w @luogu-saver-next/frontend\" \"npm run dev -w @luogu-saver-next/backend\"",
-        "build": "npm run build -w @luogu-saver-next/markdown-renderer && npm run build:app -w @luogu-saver-next/frontend && npm run build -w @luogu-saver-next/backend",
+        "dev": "npm run dev -w @luogu-saver-next/frontend",
+        "build": "npm run build -w @luogu-saver-next/markdown-renderer && npm run build:app -w @luogu-saver-next/frontend",
         "lint:prettier": "prettier --check .",
         "lint:eslint": "eslint .",
         "format:eslint": "eslint . --fix",
@@ -19,8 +19,6 @@
     "devDependencies": {
         "@eslint/js": "^9.39.2",
         "@types/node": "^24.10.0",
-        "concurrently": "^9.2.1",
-        "cross-env": "^10.1.0",
         "eslint": "^9.39.2",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-prettier": "^5.5.4",
@@ -37,9 +35,6 @@
             "prettier --write",
             "eslint --fix"
         ]
-    },
-    "dependencies": {
-        "axios": "^1.18.1"
     },
     "optionalDependencies": {
         "@rollup/rollup-linux-x64-gnu": "^4.62.2"

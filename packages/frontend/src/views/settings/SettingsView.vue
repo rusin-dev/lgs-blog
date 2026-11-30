@@ -3,41 +3,21 @@ import { computed, inject, onMounted, watch, type Ref } from 'vue';
 import {
     NAlert,
     NButton,
-    NIcon,
     NInput,
     NRadioButton,
     NRadioGroup,
     NSelect,
     NSpace,
-    NSpin,
     NSwitch,
     NTag,
     useDialog,
     useMessage
 } from 'naive-ui';
-import {
-    ChartNoAxesCombined,
-    Cloud,
-    KeyRound,
-    Navigation,
-    Palette,
-    RefreshCw,
-    Settings,
-    Trash2
-} from 'lucide-vue-next';
+import { ChartNoAxesCombined, Cloud, Navigation, Palette, Settings, Trash2 } from 'lucide-vue-next';
 import Card from '@/components/Card.vue';
 import CardTitle from '@/components/CardTitle.vue';
-import LogoutButton from '@/components/LogoutButton.vue';
 import ThemePresetGrid from '@/components/ThemePresetGrid.vue';
 import TypographyPreviewCard from '@/components/TypographyPreviewCard.vue';
-import {
-    clearAuthToken,
-    currentAuth,
-    currentAuthState,
-    isAuthenticated,
-    startCpOAuthLogin
-} from '@/utils/auth.ts';
-import { ensureCurrentAuth, logoutCurrentSession } from '@/api/auth.ts';
 import {
     CACHE_STORAGE_KEY,
     CONTENT_BOOKMARK_STORAGE_PREFIX,
@@ -47,7 +27,6 @@ import {
 import { useLocalStorage } from '@/composables/useLocalStorage.ts';
 import { generateDeviceId } from '@/utils/device-id.ts';
 import { API_BASE_URL } from '@/utils/api-base-url.ts';
-import { formatDate } from '@/utils/render.ts';
 import { useLuoguSource } from '@/utils/luogu-source.ts';
 import { useLuoguLinkOpenPreference } from '@/composables/useLuoguLinkOpenPreference.ts';
 import { trackingAllowed, trackingConsent } from '@/utils/tracking-consent.ts';
@@ -103,26 +82,6 @@ const trackingEnabled = computed({
 });
 
 const deviceId = useLocalStorage(DEVICE_ID_STORAGE_KEY, '');
-const authStatus = computed(() => (isAuthenticated.value ? '已登录' : '未登录'));
-const authTagType = computed(() => (isAuthenticated.value ? 'success' : 'default'));
-const registeredUser = computed(() => currentAuth.value?.registeredUser || null);
-const accountLoadFailed = computed(
-    () => currentAuthState.value === 'failed' || currentAuthState.value === 'expired'
-);
-
-function refreshAccount() {
-    void ensureCurrentAuth({ force: true });
-}
-
-async function handleLogout() {
-    try {
-        await logoutCurrentSession();
-    } catch {
-        // Always clear local token even if server revocation fails.
-    }
-    clearAuthToken();
-    message.success('已退出登录');
-}
 
 function resetDeviceId() {
     deviceId.value = null;
@@ -172,7 +131,6 @@ async function copyText(text: string, successText: string) {
 
 onMounted(() => {
     recordAreaOpened('settings');
-    void ensureCurrentAuth();
 });
 </script>
 
@@ -181,82 +139,6 @@ onMounted(() => {
         <CardTitle title="设置" :icon="Settings" />
 
         <div class="settings-grid">
-            <Card title="账号" :icon="KeyRound" class="settings-card">
-                <n-space vertical size="large">
-                    <template v-if="!isAuthenticated">
-                        <div class="account-meta">使用 CP OAuth 登录，并绑定你的洛谷账号。</div>
-                        <n-button type="primary" @click="startCpOAuthLogin('/settings')">
-                            使用 CP OAuth 登录
-                        </n-button>
-                    </template>
-
-                    <n-alert v-else-if="accountLoadFailed" type="error" title="账号信息加载失败">
-                        {{
-                            currentAuthState === 'expired'
-                                ? '当前登录状态已失效，请重新登录。'
-                                : '无法读取账号信息，请重试。'
-                        }}
-                        <div class="alert-actions">
-                            <n-button @click="refreshAccount">重试</n-button>
-                            <n-button
-                                v-if="currentAuthState === 'expired'"
-                                type="primary"
-                                @click="startCpOAuthLogin('/settings')"
-                            >
-                                使用 CP OAuth 重新登录
-                            </n-button>
-                            <LogoutButton @confirm="handleLogout" />
-                        </div>
-                    </n-alert>
-
-                    <template v-else-if="currentAuthState === 'ready' && currentAuth">
-                        <div class="account-row">
-                            <div>
-                                <div class="account-name">
-                                    {{ registeredUser?.name || `用户 ${currentAuth.uid}` }}
-                                </div>
-                                <div class="account-meta">
-                                    洛谷 UID：{{ registeredUser?.luoguUid || '-' }}
-                                </div>
-                            </div>
-                            <n-tag :type="authTagType">{{ authStatus }}</n-tag>
-                        </div>
-
-                        <div class="detail-list">
-                            <div class="detail-row">
-                                <span class="detail-label">权限值</span>
-                                <span class="detail-value">{{ currentAuth.role }}</span>
-                            </div>
-                            <div class="detail-row">
-                                <span class="detail-label">绑定时间</span>
-                                <span class="detail-value">
-                                    {{
-                                        registeredUser?.createdAt
-                                            ? formatDate(registeredUser.createdAt)
-                                            : '-'
-                                    }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <n-space>
-                            <n-button secondary @click="refreshAccount">
-                                <template #icon>
-                                    <n-icon :component="RefreshCw" />
-                                </template>
-                                刷新账号信息
-                            </n-button>
-                            <LogoutButton @confirm="handleLogout" />
-                        </n-space>
-                    </template>
-
-                    <div v-else class="loading-state" role="status">
-                        <n-spin size="small" />
-                        <span>正在加载账号信息…</span>
-                    </div>
-                </n-space>
-            </Card>
-
             <Card title="隐私与数据追踪" :icon="ChartNoAxesCombined" class="settings-card">
                 <n-space vertical size="large">
                     <div class="setting-row">

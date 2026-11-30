@@ -9,6 +9,7 @@ import {
 } from '@/api/notification';
 import { authToken, isAuthenticated } from '@/utils/auth';
 import { NOTIFICATION_READ_STORAGE_KEY } from '@/utils/constants';
+import { readCookie, writeCookie } from '@/composables/useLocalStorage';
 import { sanitizeRichHtml } from '@/utils/html-sanitizer';
 type LocalReadState = Record<string, string>;
 
@@ -38,7 +39,7 @@ const popupPositionText = computed(() => {
 
 function readLocalState(): LocalReadState {
     try {
-        const raw = localStorage.getItem(NOTIFICATION_READ_STORAGE_KEY);
+        const raw = readCookie(NOTIFICATION_READ_STORAGE_KEY);
         if (!raw) return {};
         const parsed = JSON.parse(raw);
         return parsed && typeof parsed === 'object' ? parsed : {};
@@ -53,7 +54,7 @@ function markLocalRead(item: SiteNotificationItem) {
     try {
         const state = readLocalState();
         state[String(item.id)] = item.updatedAt;
-        localStorage.setItem(NOTIFICATION_READ_STORAGE_KEY, JSON.stringify(state));
+        writeCookie(NOTIFICATION_READ_STORAGE_KEY, JSON.stringify(state));
     } catch {
         // Ignored: the reactive read flag already hides the item for this session.
     }

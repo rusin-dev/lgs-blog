@@ -7,7 +7,7 @@ export default [
         component: () => import('@/views/statistic/StatisticView.vue'),
         meta: {
             activeMenu: 'statistic',
-            title: '统计数据'
+            title: '博客统计'
         }
     }
 ] as RouteRecordRaw[];

@@ -14,7 +14,6 @@ import {
     Layers,
     Moon,
     RefreshCw,
-    Server,
     Star,
     ThumbsUp,
     TrendingUp,
@@ -271,7 +270,7 @@ onUnmounted(() => {
 
 <template>
     <div class="statistic-page">
-        <CardTitle title="统计数据" :icon="ChartNoAxesColumnIncreasing">
+        <CardTitle title="博客统计" :icon="ChartNoAxesColumnIncreasing">
             <template #extra>
                 <div class="header-controls">
                     <n-button-group size="small" role="tablist" aria-label="统计视图切换">
@@ -287,18 +286,6 @@ onUnmounted(() => {
                             </template>
                             数据概览
                         </n-button>
-                        <n-button
-                            role="tab"
-                            :type="activeTab === 'queues' ? 'primary' : 'default'"
-                            :ghost="activeTab !== 'queues'"
-                            :aria-selected="activeTab === 'queues'"
-                            @click="setTab('queues')"
-                        >
-                            <template #icon>
-                                <n-icon :component="Server" />
-                            </template>
-                            队列状态
-                        </n-button>
                     </n-button-group>
 
                     <n-button size="small" secondary :loading="isRefreshing" @click="handleRefresh">
@@ -312,9 +299,7 @@ onUnmounted(() => {
         </CardTitle>
 
         <Transition name="ui-fade" mode="out-in">
-            <QueueStatsSection v-if="activeTab === 'queues'" key="queues" ref="queueSectionRef" />
-
-            <div v-else key="overview" class="overview-tab-pane">
+            <div v-if="activeTab === 'overview'" key="overview" class="overview-tab-pane">
                 <n-alert v-if="error" type="error" class="stat-alert">
                     {{ error }}
                     <div class="stat-alert-actions">

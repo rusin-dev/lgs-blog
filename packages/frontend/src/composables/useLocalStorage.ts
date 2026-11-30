@@ -1,24 +1,63 @@
 import { effectScope, ref, watch, type Ref } from 'vue';
 
+const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 const sharedRefs = new Map<string, Ref<unknown>>();
-
-// Persistence watchers live in a detached scope so they keep running after the component
-// that first requested a key unmounts.
 const persistenceScope = effectScope(true);
 
-function readStoredValue<T>(key: string, initialValue: T): T {
-    let storedValue: string | null = null;
-    try {
-        storedValue = localStorage.getItem(key);
-    } catch (e) {
-        console.error(`Error reading localStorage key "${key}":`, e);
+export function readCookie(key: string): string | null {
+    if (typeof document === 'undefined') return null;
+    const prefix = `${encodeURIComponent(key)}=`;
+    for (const part of document.cookie.split(';')) {
+        const trimmed = part.trim();
+        if (!trimmed.startsWith(prefix)) continue;
+        try {
+            return decodeURIComponent(trimmed.slice(prefix.length));
+        } catch {
+            return trimmed.slice(prefix.length);
+        }
     }
+    return null;
+}
 
-    if (!storedValue) return initialValue;
+export function writeCookie(key: string, value: string): void {
+    if (typeof document === 'undefined') return;
+    document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; path=/; max-age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+}
+
+function removeCookie(key: string): void {
+    if (typeof document === 'undefined') return;
+    document.cookie = `${encodeURIComponent(key)}=; path=/; max-age=0; SameSite=Lax`;
+}
+
+export function listCookieKeys(): string[] {
+    if (typeof document === 'undefined') return [];
+    return document.cookie
+        .split(';')
+        .map(part => part.trim().split('=', 1)[0] ?? '')
+        .filter(Boolean)
+        .map(key => {
+            try {
+                return decodeURIComponent(key);
+            } catch {
+                return key;
+            }
+        });
+}
+
+/** Removes every persisted preference whose key starts with `prefix`. */
+export function removeCookiesByPrefix(prefix: string): void {
+    for (const key of listCookieKeys()) {
+        if (key.startsWith(prefix)) removeCookie(key);
+    }
+}
+
+function readStoredValue<T>(key: string, initialValue: T): T {
+    const storedValue = readCookie(key);
+    if (storedValue === null) return initialValue;
 
     if (typeof initialValue === 'number') {
         const parsed = Number(storedValue);
-        return isNaN(parsed) ? initialValue : (parsed as T);
+        return Number.isNaN(parsed) ? initialValue : (parsed as T);
     }
     if (typeof initialValue === 'boolean') {
         if (storedValue === 'true') return true as T;
@@ -33,12 +72,7 @@ function readStoredValue<T>(key: string, initialValue: T): T {
 }
 
 /**
- * Returns the reactive value persisted under `key`.
- *
- * Every caller that passes the same key receives the same ref, so a write from one module is
- * immediately visible to all others. `initialValue` is used only when the key is first requested
- * and nothing is stored yet; it also selects how the stored string is parsed. Assigning `null` or
- * `undefined` removes the key from storage.
+ * Cookie-backed reactive preference store. The legacy name is kept for import compatibility.
  */
 export function useLocalStorage<T>(key: string, initialValue: T): Ref<T | null> {
     const existing = sharedRefs.get(key);
@@ -51,14 +85,10 @@ export function useLocalStorage<T>(key: string, initialValue: T): Ref<T | null> 
         watch(
             value,
             newValue => {
-                try {
-                    if (newValue === undefined || newValue === null) {
-                        localStorage.removeItem(key);
-                    } else {
-                        localStorage.setItem(key, JSON.stringify(newValue));
-                    }
-                } catch (e) {
-                    console.error(`Error saving to localStorage key "${key}":`, e);
+                if (newValue === undefined || newValue === null) {
+                    removeCookie(key);
+                } else {
+                    writeCookie(key, JSON.stringify(newValue));
                 }
             },
             { deep: true, flush: 'sync' }

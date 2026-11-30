@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240" role="img" aria-label="示例广告">
+  <rect width="1200" height="240" fill="#E6F1FB"/>
+  <rect x="24" y="24" width="1152" height="192" rx="16" fill="#FFFFFF" stroke="#85B7EB" stroke-width="2"/>
+  <text x="72" y="108" font-family="sans-serif" font-size="42" font-weight="600" fill="#0C447C">示例广告位</text>
+  <text x="72" y="158" font-family="sans-serif" font-size="24" fill="#5F5E5A">把这里替换成你自己的图片即可</text>
+  <text x="1010" y="142" font-family="sans-serif" font-size="22" fill="#185FA5">example.com</text>
+</svg>

@@ -1,4 +1,4 @@
-import { useLocalStorage } from '@/composables/useLocalStorage';
+import { listCookieKeys, readCookie, useLocalStorage } from '@/composables/useLocalStorage';
 import { CONTENT_BOOKMARK_STORAGE_PREFIX } from '@/utils/constants';
 import { ref, watch } from 'vue';
 
@@ -63,12 +63,9 @@ export function getNextBookmarkCounter(idPrefix: string, bookmarks: Bookmark[]):
 
 /** Enumerate all stored paragraph bookmark groups across articles and pastes, sorted by recency. */
 export function listAllContentBookmarks(): ContentBookmarkGroup[] {
-    if (typeof localStorage === 'undefined') return [];
-
     const groups: ContentBookmarkGroup[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith(CONTENT_BOOKMARK_STORAGE_PREFIX)) continue;
+    for (const key of listCookieKeys()) {
+        if (!key.startsWith(CONTENT_BOOKMARK_STORAGE_PREFIX)) continue;
 
         const suffix = key.slice(CONTENT_BOOKMARK_STORAGE_PREFIX.length);
         const match = BOOKMARK_KEY_SUFFIX_PATTERN.exec(suffix);
@@ -76,7 +73,7 @@ export function listAllContentBookmarks(): ContentBookmarkGroup[] {
 
         const type = match[1] as BookmarkContentType;
         const contentId = match[2];
-        const rawValue = localStorage.getItem(key);
+        const rawValue = readCookie(key);
         if (!rawValue) continue;
 
         let parsed: unknown;
@@ -118,15 +115,7 @@ export function deleteContentBookmark(
 
 /** Clear all paragraph bookmark groups through `useLocalStorage` refs; returns count of cleared groups. */
 export function clearAllContentBookmarks(): number {
-    if (typeof localStorage === 'undefined') return 0;
-
-    const keys: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(CONTENT_BOOKMARK_STORAGE_PREFIX)) {
-            keys.push(key);
-        }
-    }
+    const keys = listCookieKeys().filter(key => key.startsWith(CONTENT_BOOKMARK_STORAGE_PREFIX));
     for (const key of keys) {
         useLocalStorage<Bookmark[] | null>(key, null).value = null;
     }

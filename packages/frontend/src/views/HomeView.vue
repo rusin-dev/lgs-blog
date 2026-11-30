@@ -190,7 +190,7 @@ function handleSearch() {
                         :component="LuoguLogo"
                         :color="themeVars.primaryColor"
                     />
-                    <h1>洛谷保存站</h1>
+                    <h1>如形の博客</h1>
                 </div>
             </div>
 

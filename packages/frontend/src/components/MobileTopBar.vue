@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { NBadge, NIcon } from 'naive-ui';
-import { Bell, Menu, Search } from 'lucide-vue-next';
+import { NIcon } from 'naive-ui';
+import { Menu, Search } from 'lucide-vue-next';
 import LuoguLogo from '@/components/icons/LuoguLogo.vue';
-import { isAuthenticated } from '@/utils/auth.ts';
 
 withDefaults(
     defineProps<{
@@ -43,11 +42,11 @@ const emit = defineEmits<{
                 aria-label="返回首页"
             >
                 <n-icon class="topbar-logo" :component="LuoguLogo" />
-                <span class="topbar-title">洛谷保存站</span>
+                <span class="topbar-title">如形の博客</span>
             </router-link>
             <div v-else class="topbar-brand">
                 <n-icon class="topbar-logo" :component="LuoguLogo" />
-                <span class="topbar-title">洛谷保存站</span>
+                <span class="topbar-title">如形の博客</span>
             </div>
         </div>
 
@@ -61,27 +60,6 @@ const emit = defineEmits<{
             >
                 <n-icon :size="19" :component="Search" />
             </router-link>
-
-            <button
-                v-if="isAuthenticated"
-                type="button"
-                class="topbar-icon-btn"
-                :aria-label="
-                    unreadNotificationCount > 0
-                        ? `站内通知（${unreadNotificationCount} 条未读）`
-                        : '站内通知'
-                "
-                @click="emit('open-notifications')"
-            >
-                <n-badge
-                    :value="unreadNotificationCount"
-                    :max="99"
-                    :show="unreadNotificationCount > 0"
-                    :offset="[-2, 2]"
-                >
-                    <n-icon :size="19" :component="Bell" />
-                </n-badge>
-            </button>
         </div>
     </header>
 </template>

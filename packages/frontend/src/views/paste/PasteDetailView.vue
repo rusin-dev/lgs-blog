@@ -44,14 +44,11 @@ import MarkdownViewer from '@/components/MarkdownViewer.vue';
 import UserLink from '@/components/UserLink.vue';
 import DeletionRequestModal from '@/components/DeletionRequestModal.vue';
 import SourceCodeModal from '@/components/SourceCodeModal.vue';
-import LuoguSourceButton from '@/components/LuoguSourceButton.vue';
 import ViewModeSwitch from '@/components/ViewModeSwitch.vue';
 import FocusSidebar from '@/components/FocusSidebar.vue';
 import TableOfContents from '@/components/TableOfContents.vue';
 import { formatDate } from '@/utils/render';
 import { requestErrorMessage } from '@/utils/request';
-import { currentRole, isAuthenticated, startCpOAuthLogin } from '@/utils/auth.ts';
-import { hasRole, UserRole } from '@/utils/permissions.ts';
 
 const route = useRoute();
 const router = useRouter();
@@ -235,13 +232,13 @@ const loadData = async () => {
         if (res.code === 404) {
             paste.value = null;
             notFound.value = true;
-            document.title = '剪贴板未收录 - 洛谷保存站';
+            document.title = '剪贴板未收录 - 如形の博客';
             return;
         }
         if (res.code === 403) {
             paste.value = null;
             forbiddenReason.value = res.message || '剪贴板不可查看';
-            document.title = '剪贴板不可查看 - 洛谷保存站';
+            document.title = '剪贴板不可查看 - 如形の博客';
             return;
         }
         if (res.code !== 200 || !res.data) {
@@ -250,7 +247,7 @@ const loadData = async () => {
         }
 
         paste.value = res.data.deleted ? { ...res.data, content: '' } : res.data;
-        document.title = `${paste.value.deleted ? '[已删除] ' : ''}${title.value} - 洛谷保存站`;
+        document.title = `${paste.value.deleted ? '[已删除] ' : ''}${title.value} - 如形の博客`;
     } catch (error) {
         if (disposed || request !== dataRequest) return;
         loadError.value = requestErrorMessage(error, '剪贴板加载失败');
@@ -291,19 +288,9 @@ const handleUpdate = async () => {
 
 const showDeletionModal = ref(false);
 const restoring = ref(false);
-const isAdmin = computed(() => hasRole(currentRole.value, UserRole.MODERATOR));
+const isAdmin = computed(() => false);
 
 const handleDelete = () => {
-    if (!isAuthenticated.value) {
-        dialog.warning({
-            title: '需要登录',
-            content: '提交删除申请需要登录，是否前往登录？',
-            positiveText: '去登录',
-            negativeText: '取消',
-            onPositiveClick: () => startCpOAuthLogin(`/paste/${pasteId}`)
-        });
-        return;
-    }
     showDeletionModal.value = true;
 };
 
@@ -385,7 +372,6 @@ const handleRestore = () => {
                                             </template>
                                             返回
                                         </n-button>
-                                        <LuoguSourceButton :path="`/paste/${paste.id}`" />
                                         <n-button
                                             size="small"
                                             secondary
@@ -463,10 +449,6 @@ const handleRestore = () => {
                                     <template #footer>
                                         <n-space justify="center">
                                             <n-button secondary @click="goBack">返回</n-button>
-                                            <LuoguSourceButton
-                                                :path="`/paste/${pasteId}`"
-                                                size="medium"
-                                            />
                                         </n-space>
                                     </template>
                                 </n-result>
@@ -480,10 +462,6 @@ const handleRestore = () => {
                                     <template #footer>
                                         <n-space justify="center">
                                             <n-button secondary @click="goBack">返回</n-button>
-                                            <LuoguSourceButton
-                                                :path="`/paste/${pasteId}`"
-                                                size="medium"
-                                            />
                                             <n-button
                                                 type="primary"
                                                 :loading="isSaving"

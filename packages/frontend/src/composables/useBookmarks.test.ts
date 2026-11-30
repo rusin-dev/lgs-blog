@@ -8,40 +8,50 @@ import {
 } from './useBookmarks';
 import { CONTENT_BOOKMARK_STORAGE_PREFIX } from '@/utils/constants';
 
-function createMemoryStorage(): Storage {
+function installCookieJar() {
     const store = new Map<string, string>();
-    return {
-        get length() {
-            return store.size;
-        },
-        clear() {
-            store.clear();
-        },
-        getItem(key: string) {
-            return store.get(key) ?? null;
-        },
-        key(index: number) {
-            return [...store.keys()][index] ?? null;
-        },
-        removeItem(key: string) {
-            store.delete(key);
-        },
-        setItem(key: string, value: string) {
+    const jar = {
+        store,
+        set(key: string, value: string) {
             store.set(key, value);
+        },
+        get(key: string) {
+            return store.get(key) ?? null;
         }
     };
+    Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: {
+            get cookie() {
+                return [...store.entries()]
+                    .map(
+                        ([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+                    )
+                    .join('; ');
+            },
+            set cookie(raw: string) {
+                const [pair] = raw.split(';');
+                const separator = pair?.indexOf('=') ?? -1;
+                if (!pair || separator < 0) return;
+                const key = decodeURIComponent(pair.slice(0, separator).trim());
+                const value = decodeURIComponent(pair.slice(separator + 1).trim());
+                if (raw.includes('max-age=0')) store.delete(key);
+                else store.set(key, value);
+            }
+        }
+    });
+    return jar;
 }
+
+let jar: ReturnType<typeof installCookieJar>;
 
 describe('useBookmarks helpers', () => {
     beforeEach(() => {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: createMemoryStorage()
-        });
+        jar = installCookieJar();
     });
 
     afterEach(() => {
-        localStorage.clear();
+        jar.store.clear();
     });
 
     it('computes the next bookmark counter from existing ids', () => {
@@ -69,7 +79,7 @@ describe('useBookmarks helpers', () => {
         const key1 = `${CONTENT_BOOKMARK_STORAGE_PREFIX}article_a1b2c3d4`;
         const key2 = `${CONTENT_BOOKMARK_STORAGE_PREFIX}paste_p9q8r7s6`;
 
-        localStorage.setItem(
+        jar.set(
             key1,
             JSON.stringify([
                 {
@@ -89,7 +99,7 @@ describe('useBookmarks helpers', () => {
                 }
             ])
         );
-        localStorage.setItem(
+        jar.set(
             key2,
             JSON.stringify([
                 {
@@ -102,7 +112,7 @@ describe('useBookmarks helpers', () => {
                 }
             ])
         );
-        localStorage.setItem('unrelated_key', '[]');
+        jar.set('unrelated_key', '[]');
 
         const groups = listAllContentBookmarks();
         expect(groups).toHaveLength(2);
@@ -119,11 +129,11 @@ describe('useBookmarks helpers', () => {
         ).toHaveLength(1);
 
         deleteContentBookmark('article', 'a1b2c3d4', 'bm-article-a1b2c3d4-2');
-        expect(localStorage.getItem(key1)).toBeNull();
+        expect(jar.get(key1)).toBeNull();
 
         expect(clearAllContentBookmarks()).toBe(1);
         expect(listAllContentBookmarks()).toEqual([]);
-        expect(localStorage.getItem('unrelated_key')).toBe('[]');
+        expect(jar.get('unrelated_key')).toBe('[]');
     });
 
     it('stores contentTitle when toggling a new bookmark', () => {

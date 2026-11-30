@@ -18,6 +18,7 @@ import {
     THEME_STORAGE_KEY,
     WHATS_NEW_STORAGE_KEY
 } from '@/utils/constants.ts';
+import { readCookie, writeCookie } from '@/composables/useLocalStorage.ts';
 
 export interface WhatsNewPersistedState {
     releaseId: string;
@@ -43,9 +44,8 @@ const RETURNING_VISITOR_STORAGE_KEYS = [
 ] as const;
 
 function hasExistingAppFootprint(): boolean {
-    if (typeof localStorage === 'undefined') return false;
     try {
-        return RETURNING_VISITOR_STORAGE_KEYS.some(key => localStorage.getItem(key) !== null);
+        return RETURNING_VISITOR_STORAGE_KEYS.some(key => readCookie(key) !== null);
     } catch {
         return false;
     }
@@ -137,24 +137,19 @@ function parsePersistedState(
 }
 
 function writePersistedState(state: WhatsNewPersistedState) {
-    if (typeof localStorage === 'undefined') return;
     try {
-        localStorage.setItem(WHATS_NEW_STORAGE_KEY, JSON.stringify(state));
+        writeCookie(WHATS_NEW_STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
-        console.error(`Error saving to localStorage key "${WHATS_NEW_STORAGE_KEY}":`, error);
+        console.error(`Error saving cookie "${WHATS_NEW_STORAGE_KEY}":`, error);
     }
 }
 
 function loadOrInitializeState(release: WhatsNewRelease): WhatsNewPersistedState {
-    if (typeof localStorage === 'undefined') {
-        return createInitialStateForVisitor(release);
-    }
-
     let raw: string | null = null;
     try {
-        raw = localStorage.getItem(WHATS_NEW_STORAGE_KEY);
+        raw = readCookie(WHATS_NEW_STORAGE_KEY);
     } catch (error) {
-        console.error(`Error reading localStorage key "${WHATS_NEW_STORAGE_KEY}":`, error);
+        console.error(`Error reading cookie "${WHATS_NEW_STORAGE_KEY}":`, error);
     }
 
     const parsed = parsePersistedState(raw, release);

@@ -1,28 +1,15 @@
 <script setup lang="ts">
-import { computed, inject, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { NBadge, NIcon, NPopover, NSpin, NTooltip, useDialog, useMessage } from 'naive-ui';
+import { computed, reactive, watch } from 'vue';
+import { NIcon, NPopover, NTooltip } from 'naive-ui';
 import {
-    AlertCircle,
     ArrowUpRight,
-    Bell,
-    Bookmark,
     ChevronRight,
-    ChevronsUpDown,
     Info,
-    LogIn,
-    LogOut,
-    Monitor,
-    Moon,
     Palette,
     PanelLeftClose,
     PanelLeftOpen,
-    RefreshCw,
     Settings,
-    ShieldCheck,
     Sparkles,
-    Sun,
-    User,
     X
 } from 'lucide-vue-next';
 import LuoguLogo from '@/components/icons/LuoguLogo.vue';
@@ -32,19 +19,7 @@ import {
     type NavBranchItem,
     type NavLeafItem
 } from '@/config/navigation.ts';
-import {
-    clearAuthToken,
-    currentAuth,
-    currentAuthState,
-    isAuthenticated,
-    startCpOAuthLogin
-} from '@/utils/auth.ts';
-import { logoutCurrentSession } from '@/api/auth.ts';
-import { refreshUserProfile } from '@/api/user';
-import { setPendingProfileSyncTask } from '@/composables/useProfileSyncTask.ts';
 import { useWhatsNew } from '@/composables/useWhatsNew.ts';
-import { uiThemeModeKey, type UiThemeMode } from '@/styles/theme/themeKeys.ts';
-import { requestErrorMessage } from '@/utils/request.ts';
 
 const props = withDefaults(
     defineProps<{
@@ -75,50 +50,12 @@ const emit = defineEmits<{
     navigate: [];
 }>();
 
-const route = useRoute();
-const router = useRouter();
-const dialog = useDialog();
-const message = useMessage();
-const uiThemeMode = inject(uiThemeModeKey, null);
-const syncingProfile = ref(false);
 const { isEntryVisible, hasUnreadRelease, hasUnreadAreaEntry } = useWhatsNew();
 const hasThemeUpdates = computed(() => hasUnreadAreaEntry('theme'));
 const hasSettingsUpdates = computed(() => hasUnreadAreaEntry('settings'));
 
-const quickThemeModes: Array<{ value: UiThemeMode; label: string; icon: typeof Sun }> = [
-    { value: 'auto', label: '自动', icon: Monitor },
-    { value: 'light', label: '浅色', icon: Sun },
-    { value: 'dark', label: '深色', icon: Moon }
-];
-
 const openSubmenus = reactive<Record<string, boolean>>({});
 const openBranchPopovers = reactive<Record<string, boolean>>({});
-const accountPopoverOpen = ref(false);
-const avatarLoadFailed = ref(false);
-
-const registeredUser = computed(() => currentAuth.value?.registeredUser ?? null);
-const accountDisplayName = computed(
-    () => registeredUser.value?.name || (currentAuth.value ? `用户 ${currentAuth.value.uid}` : '')
-);
-const accountInitial = computed(() => {
-    const name = accountDisplayName.value.trim();
-    return name ? name.slice(0, 1).toUpperCase() : 'U';
-});
-const accountAvatarUrl = computed(() =>
-    !avatarLoadFailed.value && registeredUser.value?.avatarUrl
-        ? registeredUser.value.avatarUrl
-        : null
-);
-const accountIssue = computed(
-    () => currentAuthState.value === 'expired' || currentAuthState.value === 'failed'
-);
-
-watch(
-    () => registeredUser.value?.avatarUrl,
-    () => {
-        avatarLoadFailed.value = false;
-    }
-);
 
 watch(
     () => props.collapsed,
@@ -128,7 +65,6 @@ watch(
                 openBranchPopovers[key] = false;
             });
         }
-        accountPopoverOpen.value = false;
     }
 );
 
@@ -166,68 +102,6 @@ function handleOpenWhatsNew() {
     emit('open-whats-new');
     if (props.mode === 'mobile') emit('close-mobile');
 }
-
-function handleOpenNotifications() {
-    emit('open-notifications');
-    if (props.mode === 'mobile') emit('close-mobile');
-}
-
-function handleLogin() {
-    startCpOAuthLogin(route.fullPath || '/');
-}
-
-function handleAccountNavigate() {
-    accountPopoverOpen.value = false;
-    emit('navigate');
-}
-
-function handleOpenBookmarks() {
-    accountPopoverOpen.value = false;
-    emit('open-bookmarks');
-    if (props.mode === 'mobile') emit('close-mobile');
-}
-
-async function handleSyncProfile() {
-    const luoguUid = registeredUser.value?.luoguUid;
-    if (!luoguUid || syncingProfile.value) return;
-
-    syncingProfile.value = true;
-    try {
-        const res = await refreshUserProfile(luoguUid);
-        if (res.code !== 200 || !res.data?.taskId) {
-            throw new Error(res.message || '个人主页同步提交失败');
-        }
-        setPendingProfileSyncTask(Number(luoguUid), res.data.taskId);
-        accountPopoverOpen.value = false;
-        emit('navigate');
-        message.success('已提交个人主页同步任务');
-        await router.push(`/user/${luoguUid}`);
-    } catch (error) {
-        message.error(requestErrorMessage(error, '个人主页同步提交失败'));
-    } finally {
-        syncingProfile.value = false;
-    }
-}
-
-function handleLogoutClick() {
-    accountPopoverOpen.value = false;
-    dialog.warning({
-        title: '退出当前账号？',
-        content: '退出后会清除本地保存的登录状态，需要重新通过 CP OAuth 登录。',
-        positiveText: '退出登录',
-        negativeText: '取消',
-        positiveButtonProps: { type: 'error' },
-        onPositiveClick: async () => {
-            try {
-                await logoutCurrentSession();
-            } catch {
-                // Always clear local token even if server revocation fails.
-            }
-            clearAuthToken();
-            message.success('已退出登录');
-        }
-    });
-}
 </script>
 
 <template>
@@ -245,11 +119,11 @@ function handleLogoutClick() {
                 @click="emit('navigate')"
             >
                 <n-icon class="brand-logo" :component="LuoguLogo" />
-                <span v-if="!collapsed" class="brand-text">洛谷保存站</span>
+                <span v-if="!collapsed" class="brand-text">如形の博客</span>
             </router-link>
             <div v-else class="brand-lockup">
                 <n-icon class="brand-logo" :component="LuoguLogo" />
-                <span v-if="!collapsed" class="brand-text">洛谷保存站</span>
+                <span v-if="!collapsed" class="brand-text">如形の博客</span>
             </div>
 
             <n-tooltip v-if="mode === 'desktop' && !collapsed" placement="right">
@@ -555,55 +429,9 @@ function handleLogoutClick() {
                 class="utility-group"
                 :class="{
                     'is-collapsed': collapsed,
-                    'is-two-col': !collapsed && isAuthenticated,
-                    'is-three-col': !collapsed && !isAuthenticated
+                    'is-three-col': !collapsed
                 }"
             >
-                <n-tooltip v-if="isAuthenticated" placement="right" :disabled="!collapsed">
-                    <template #trigger>
-                        <button
-                            type="button"
-                            class="utility-btn"
-                            :aria-label="
-                                unreadNotificationCount > 0
-                                    ? `站内通知（${unreadNotificationCount} 条未读）`
-                                    : '站内通知'
-                            "
-                            @click="handleOpenNotifications"
-                        >
-                            <n-badge
-                                v-if="collapsed"
-                                :value="unreadNotificationCount"
-                                :max="99"
-                                :show="unreadNotificationCount > 0"
-                                dot
-                            >
-                                <n-icon :size="17" :component="Bell" />
-                            </n-badge>
-                            <template v-else>
-                                <n-icon :size="15" :component="Bell" class="utility-icon" />
-                                <span class="utility-label">通知</span>
-                                <span
-                                    v-if="unreadNotificationCount > 0"
-                                    class="utility-badge"
-                                    aria-hidden="true"
-                                >
-                                    {{
-                                        unreadNotificationCount > 99
-                                            ? '99+'
-                                            : unreadNotificationCount
-                                    }}
-                                </span>
-                            </template>
-                        </button>
-                    </template>
-                    {{
-                        unreadNotificationCount > 0
-                            ? `站内通知（${unreadNotificationCount} 未读）`
-                            : '站内通知'
-                    }}
-                </n-tooltip>
-
                 <n-tooltip placement="right" :disabled="!collapsed">
                     <template #trigger>
                         <button
@@ -680,222 +508,6 @@ function handleLogoutClick() {
                     </template>
                     关于
                 </n-tooltip>
-            </div>
-
-            <!-- Account Area -->
-            <div class="account-section">
-                <!-- Unauthenticated -->
-                <n-tooltip v-if="!isAuthenticated" placement="right" :disabled="!collapsed">
-                    <template #trigger>
-                        <button
-                            type="button"
-                            class="account-login-btn"
-                            :aria-label="collapsed ? '使用 CP OAuth 登录' : undefined"
-                            @click="handleLogin"
-                        >
-                            <n-icon :size="17" :component="LogIn" />
-                            <span v-if="!collapsed">CP OAuth 登录</span>
-                        </button>
-                    </template>
-                    使用 CP OAuth 登录
-                </n-tooltip>
-
-                <!-- Auth Expired / Failed -->
-                <n-tooltip v-else-if="accountIssue" placement="right" :disabled="!collapsed">
-                    <template #trigger>
-                        <router-link
-                            to="/settings"
-                            class="account-card is-warning"
-                            :aria-label="
-                                currentAuthState === 'expired'
-                                    ? '登录已失效，前往设置重新登录'
-                                    : '账号信息加载失败，前往设置处理'
-                            "
-                            @click="emit('navigate')"
-                        >
-                            <span class="account-avatar is-warning">
-                                <n-icon :size="15" :component="AlertCircle" />
-                            </span>
-                            <span v-if="!collapsed" class="account-meta">
-                                <span class="account-name">
-                                    {{
-                                        currentAuthState === 'expired'
-                                            ? '登录已失效'
-                                            : '账号加载失败'
-                                    }}
-                                </span>
-                                <span class="account-sub">前往设置处理</span>
-                            </span>
-                        </router-link>
-                    </template>
-                    {{
-                        currentAuthState === 'expired' ? '登录已失效，前往重新登录' : '账号加载失败'
-                    }}
-                </n-tooltip>
-
-                <!-- Auth Ready -->
-                <n-popover
-                    v-else-if="currentAuthState === 'ready' && currentAuth"
-                    v-model:show="accountPopoverOpen"
-                    trigger="click"
-                    :placement="collapsed ? 'right-end' : 'top-start'"
-                    :show-arrow="false"
-                    :style="{
-                        background: 'transparent',
-                        boxShadow: 'none',
-                        borderRadius: 'var(--ui-card-radius)'
-                    }"
-                    raw
-                >
-                    <template #trigger>
-                        <div>
-                            <n-tooltip placement="right" :disabled="!collapsed">
-                                <template #trigger>
-                                    <button
-                                        type="button"
-                                        class="account-card"
-                                        :aria-label="collapsed ? accountDisplayName : '账号菜单'"
-                                        :aria-expanded="accountPopoverOpen"
-                                    >
-                                        <span class="account-avatar">
-                                            <img
-                                                v-if="accountAvatarUrl"
-                                                :src="accountAvatarUrl"
-                                                :alt="accountDisplayName"
-                                                class="account-avatar-img"
-                                                @error="avatarLoadFailed = true"
-                                            />
-                                            <span v-else>{{ accountInitial }}</span>
-                                        </span>
-                                        <span v-if="!collapsed" class="account-meta">
-                                            <span class="account-name">{{
-                                                accountDisplayName
-                                            }}</span>
-                                            <span class="account-sub">
-                                                {{
-                                                    registeredUser?.luoguUid
-                                                        ? `UID ${registeredUser.luoguUid}`
-                                                        : '已登录'
-                                                }}
-                                            </span>
-                                        </span>
-                                        <n-icon
-                                            v-if="!collapsed"
-                                            :size="15"
-                                            :component="ChevronsUpDown"
-                                            class="account-chevron"
-                                        />
-                                    </button>
-                                </template>
-                                {{ accountDisplayName }}
-                            </n-tooltip>
-                        </div>
-                    </template>
-
-                    <div class="account-popover" role="menu">
-                        <div class="account-popover-header">
-                            <div class="account-popover-name">{{ accountDisplayName }}</div>
-                            <div v-if="registeredUser?.luoguUid" class="account-popover-uid">
-                                洛谷 UID {{ registeredUser.luoguUid }}
-                            </div>
-                        </div>
-
-                        <div
-                            v-if="uiThemeMode"
-                            class="account-theme-switcher"
-                            role="radiogroup"
-                            aria-label="配色模式"
-                        >
-                            <button
-                                v-for="option in quickThemeModes"
-                                :key="option.value"
-                                type="button"
-                                role="radio"
-                                class="theme-mode-pill"
-                                :class="{ 'is-active': uiThemeMode === option.value }"
-                                :aria-checked="uiThemeMode === option.value"
-                                :title="option.label"
-                                @click="uiThemeMode = option.value"
-                            >
-                                <n-icon :size="14" :component="option.icon" />
-                                <span>{{ option.label }}</span>
-                            </button>
-                        </div>
-
-                        <router-link
-                            v-if="registeredUser?.luoguUid"
-                            :to="`/user/${registeredUser.luoguUid}`"
-                            class="floating-submenu-item"
-                            role="menuitem"
-                            @click="handleAccountNavigate"
-                        >
-                            <n-icon :size="16" :component="User" class="nav-icon" />
-                            <span>我的主页</span>
-                        </router-link>
-
-                        <button
-                            type="button"
-                            class="floating-submenu-item"
-                            role="menuitem"
-                            @click="handleOpenBookmarks"
-                        >
-                            <n-icon :size="16" :component="Bookmark" class="nav-icon" />
-                            <span>我的段落收藏</span>
-                        </button>
-
-                        <button
-                            v-if="registeredUser?.luoguUid"
-                            type="button"
-                            class="floating-submenu-item"
-                            role="menuitem"
-                            :disabled="syncingProfile"
-                            @click="handleSyncProfile"
-                        >
-                            <n-icon
-                                :size="16"
-                                :component="RefreshCw"
-                                class="nav-icon"
-                                :class="{ 'is-spinning': syncingProfile }"
-                            />
-                            <span>{{ syncingProfile ? '正在同步个人主页…' : '同步个人主页' }}</span>
-                        </button>
-
-                        <router-link
-                            v-if="canShowAdmin"
-                            to="/admin"
-                            class="floating-submenu-item"
-                            :class="{ 'is-active': activeKey === 'admin' }"
-                            role="menuitem"
-                            :aria-current="activeKey === 'admin' ? 'page' : undefined"
-                            @click="handleAccountNavigate"
-                        >
-                            <n-icon :size="16" :component="ShieldCheck" class="nav-icon" />
-                            <span>管理后台</span>
-                        </router-link>
-
-                        <div class="popover-divider" role="separator"></div>
-
-                        <button
-                            type="button"
-                            class="floating-submenu-item is-danger"
-                            role="menuitem"
-                            @click="handleLogoutClick"
-                        >
-                            <n-icon :size="16" :component="LogOut" class="nav-icon" />
-                            <span>退出登录</span>
-                        </button>
-                    </div>
-                </n-popover>
-
-                <!-- Auth Loading -->
-                <div v-else class="account-card is-loading" role="status">
-                    <span class="account-avatar">
-                        <n-spin :size="14" />
-                    </span>
-                    <span v-if="!collapsed" class="account-meta">
-                        <span class="account-name">正在确认身份…</span>
-                    </span>
-                </div>
             </div>
         </div>
     </div>

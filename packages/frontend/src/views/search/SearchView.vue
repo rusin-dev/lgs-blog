@@ -378,7 +378,7 @@ onUnmounted(() => {
 
 <template>
     <div class="search-page">
-        <CardTitle title="搜索" :icon="Search" class="search-header" />
+        <CardTitle title="搜索博客文章" :icon="Search" class="search-header" />
 
         <Card class="search-controls">
             <div class="search-main-row">
