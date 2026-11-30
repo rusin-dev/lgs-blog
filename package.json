@@ -14,7 +14,7 @@
         "format:eslint": "eslint . --fix",
         "format:prettier": "prettier --write .",
         "test": "npm test --workspaces --if-present",
-        "prepare": "husky"
+        "prepare": "node .husky/install.mjs"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.2",
