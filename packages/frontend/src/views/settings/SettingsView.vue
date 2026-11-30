@@ -493,12 +493,6 @@ onMounted(() => {
                             <span class="detail-value mono-text">{{ API_BASE_URL }}</span>
                         </div>
                     </div>
-
-                    <n-space>
-                        <n-button secondary @click="copyText(API_BASE_URL, 'API 地址已复制')">
-                            复制 API 地址
-                        </n-button>
-                    </n-space>
                 </n-space>
             </Card>
         </div>
