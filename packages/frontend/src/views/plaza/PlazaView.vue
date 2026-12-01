@@ -128,7 +128,12 @@ const loadMore = async () => {
             return;
         }
 
-        const newArticles = response.data || [];
+        const newArticles = response.data;
+        // The API contract is a bare array; an object payload means the endpoint regressed.
+        if (!Array.isArray(newArticles)) {
+            error.value = '推荐文章数据格式异常';
+            return;
+        }
         const existingIds = new Set(articles.value.map(a => a.id));
         const uniqueArticles = newArticles.filter(a => !existingIds.has(a.id));
         if (uniqueArticles.length > 0) {
@@ -164,7 +169,12 @@ const fetchInterestProfile = async () => {
             profileError.value = response.message || '兴趣画像加载失败';
             return;
         }
-        profile.value = response.data;
+        const data = response.data;
+        if (!data || !Array.isArray(data.personaTags)) {
+            profileError.value = '兴趣画像数据格式异常';
+            return;
+        }
+        profile.value = data;
     } catch (failure) {
         if (id !== profileRequestId) return;
         profileError.value = requestErrorMessage(failure, '兴趣画像加载失败');

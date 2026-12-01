@@ -98,6 +98,46 @@ function handleSearch(params: URLSearchParams) {
     });
 }
 
+/** Static builds have no reading history, so the profile is always the empty summary. */
+function emptyInterestProfile() {
+    return {
+        trackingEnabled: true,
+        subjectKind: 'device' as const,
+        viewedCount: 0,
+        retentionDays: 30,
+        personaTags: [],
+        topicTags: [],
+        categories: [],
+        clusters: [],
+        favoriteAuthors: [],
+        readingRhythm: [],
+        recentArticles: []
+    };
+}
+
+function handlePlaza(params: URLSearchParams) {
+    const excluded = new Set(
+        (params.get('exclude') ?? '')
+            .split(',')
+            .map(id => id.trim())
+            .filter(Boolean)
+    );
+    return ok(
+        posts
+            .filter(post => !excluded.has(post.slug))
+            .map(post => ({
+                id: post.slug,
+                title: post.title,
+                summary: post.summary,
+                category: 2,
+                author: staticUser,
+                updatedAt: isoDate(post.date),
+                tags: post.tags,
+                viewCount: 0
+            }))
+    );
+}
+
 function handleStats() {
     const stats = getBlogStats();
     return ok({
@@ -167,9 +207,10 @@ function handleStats() {
     });
 }
 
-export function resolveStaticApi(rawUrl: string, config?: { params?: object }) {
+export function resolveStaticApi(rawUrl: string, config?: { params?: object; method?: string }) {
     const url = new URL(rawUrl, 'http://static.local');
     const path = url.pathname.replace(/\/+$/, '');
+    const method = (config?.method ?? 'GET').toUpperCase();
     const params = new URLSearchParams(url.search);
     if (config?.params) {
         for (const [key, value] of Object.entries(config.params)) {
@@ -255,6 +296,10 @@ export function resolveStaticApi(rawUrl: string, config?: { params?: object }) {
         });
     }
     if (path === '/search/articles') return handleSearch(params);
+    if (path === '/plaza/get') return handlePlaza(params);
+    if (path === '/plaza/profile') {
+        return method === 'DELETE' ? ok({ cleared: true }) : ok(emptyInterestProfile());
+    }
     if (path === '/stats/overview') return handleStats();
     if (path === '/stats/queues') {
         return ok({ generatedAt: new Date().toISOString(), queuePoolSize: 0, queues: [] });
