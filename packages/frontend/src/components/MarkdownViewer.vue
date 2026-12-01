@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NAlert, useMessage } from 'naive-ui';
+import { NAlert, NButton, useMessage } from 'naive-ui';
 import 'katex/dist/katex.min.css';
 import '@/styles/markdown.css';
 import { renderMarkdown } from '@/lib/markdown-renderer';
@@ -37,7 +37,46 @@ const { lightShikiTheme, darkShikiTheme } = useCodeTheme();
 const contentRef = ref<HTMLElement | null>(null);
 const renderedContent = ref('');
 const renderFailed = ref(false);
+const renderErrorDetail = ref('');
+const renderErrorHint = ref('');
 const rendering = ref(Boolean(props.content));
+
+/**
+ * Rendering happens in a Web Worker, so failures arrive as plain strings. Classify them so the
+ * alert shows an actionable cause instead of a generic "please refresh".
+ */
+const describeRenderError = (message: string) => {
+    const text = message.trim();
+    const buildHint =
+        '重新构建渲染器包（npm run build -w @luogu-saver-next/markdown-renderer）后刷新页面。';
+
+    if (!text) {
+        return {
+            detail: '渲染线程返回了空错误信息。',
+            hint: import.meta.env.DEV
+                ? `Markdown 渲染器构建产物可能缺失或版本不一致，${buildHint}`
+                : '请刷新页面重试。'
+        };
+    }
+    if (/worker/i.test(text)) {
+        return {
+            detail: `渲染线程启动失败：${text}`,
+            hint: import.meta.env.DEV
+                ? `正文在 Web Worker 中渲染，线程加载不到代码时所有渲染都会失败，通常是 packages/markdown-renderer 的 dist 缺失或过期。${buildHint}`
+                : '正文渲染服务未能启动，请刷新页面重试；若持续失败请联系站长。'
+        };
+    }
+    if (/tim(e|ed)[\s-]?out/i.test(text)) {
+        return {
+            detail: `渲染超时：${text}`,
+            hint: '超过 10 秒仍未完成，通常是文章过长、代码块过多或语法高亮耗时异常，可先点「重新渲染」再试。'
+        };
+    }
+    return {
+        detail: `Markdown 渲染异常：${text}`,
+        hint: '多为正文里的 Markdown 语法或内嵌 HTML 无法解析，可检查这篇文件最近的改动。'
+    };
+};
 
 // Lucide "chevron-right"; rotated by `.toggle-btn.expanded`.
 const CHEVRON_RIGHT_SVG = `
@@ -162,6 +201,8 @@ let renderVersion = 0;
 const processContent = async () => {
     const version = ++renderVersion;
     renderFailed.value = false;
+    renderErrorDetail.value = '';
+    renderErrorHint.value = '';
     if (!props.content) {
         rendering.value = false;
         renderedContent.value = '';
@@ -183,6 +224,11 @@ const processContent = async () => {
         console.error('Markdown render failed:', error);
         renderedContent.value = '';
         renderFailed.value = true;
+        const { detail, hint } = describeRenderError(
+            error instanceof Error ? error.message : String(error ?? '')
+        );
+        renderErrorDetail.value = detail;
+        renderErrorHint.value = hint;
         return;
     } finally {
         if (version === renderVersion) rendering.value = false;
@@ -245,6 +291,8 @@ const processContent = async () => {
     }
 };
 
+const retryRender = () => void processContent();
+
 watch(
     [
         () => props.content,
@@ -293,7 +341,9 @@ onUnmounted(() => {
             <span>{{ rendering ? '正在渲染...' : '加载中...' }}</span>
         </div>
         <n-alert v-else-if="renderFailed" type="error" title="正文渲染失败">
-            正文暂时无法显示，请刷新页面重试。
+            <p class="render-error-detail">{{ renderErrorDetail }}</p>
+            <p class="render-error-hint">{{ renderErrorHint }}</p>
+            <n-button size="small" secondary @click="retryRender">重新渲染</n-button>
         </n-alert>
         <div v-else-if="!renderedContent" class="empty-tip">暂无内容</div>
         <!-- eslint-disable-next-line vue/no-v-html -->
@@ -324,6 +374,21 @@ onUnmounted(() => {
     border-top-color: var(--ui-primary-color);
     border-radius: 50%;
     animation: markdown-loading-spin 0.8s linear infinite;
+}
+
+.render-error-detail {
+    margin: 0 0 var(--ui-space-2);
+    font-weight: 600;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.render-error-hint {
+    margin: 0 0 var(--ui-space-3);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ui-secondary-text-color);
+    overflow-wrap: anywhere;
 }
 
 @keyframes markdown-loading-spin {
