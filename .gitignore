@@ -25,3 +25,9 @@ dist-ssr
 **/.env
 .editorconfig
 /.husky/_/
+
+# WorkBuddy 项目数据（非项目源码）
+.workbuddy/
+
+# 本地排障用的临时项目副本
+/repro-*/
