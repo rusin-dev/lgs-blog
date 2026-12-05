@@ -1441,4 +1441,14 @@ export default async function renderMarkdown(src: string, options?: RenderMarkdo
     return processor.stringify(transformedTree, file);
 }
 
+/**
+ * Resolves once the lazily imported remark/rehype pipeline is ready.
+ *
+ * The worker uses this to signal readiness to the page: the page can then start counting render
+ * time from a warmed pipeline instead of measuring the renderer's own download and setup.
+ */
+export async function prepareMarkdownRenderer() {
+    await getProcessor();
+}
+
 export { renderMarkdown };

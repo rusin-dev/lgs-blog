@@ -1,1 +1,7 @@
-export { default, renderMarkdown, type RenderMarkdownOptions, type ShikiThemeId } from './renderer';
+export {
+    default,
+    prepareMarkdownRenderer,
+    renderMarkdown,
+    type RenderMarkdownOptions,
+    type ShikiThemeId
+} from './renderer';

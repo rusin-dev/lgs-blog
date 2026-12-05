@@ -58,6 +58,12 @@ const describeRenderError = (message: string) => {
                 : '请刷新页面重试。'
         };
     }
+    if (/renderer failed to (load|initialize)/i.test(text)) {
+        return {
+            detail: `渲染器加载失败：${text}`,
+            hint: '正文渲染器需要先下载约 1 MB 的脚本，网络较慢或资源被拦截时可能失败，刷新页面通常会恢复。'
+        };
+    }
     if (/worker/i.test(text)) {
         return {
             detail: `渲染线程启动失败：${text}`,
